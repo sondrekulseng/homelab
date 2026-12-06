@@ -45,6 +45,9 @@ services:
     networks:
       default:
         ipv4_address: 172.30.50.2
+        aliases:
+          - ${CLOUD_DOMAIN}
+          - ${EURO_OFFICE_DOMAIN}
     volumes:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
