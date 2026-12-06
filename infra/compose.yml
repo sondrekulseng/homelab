@@ -12,9 +12,9 @@ services:
     image: pihole/pihole:2026.11.0
     ports:
       # DNS port
-      - "192.168.0.10:53:53/udp"
+      - "${HOST_IP4}:53:53/udp"
       # HTTP Port
-      - "192.168.0.10:81:81/tcp"
+      - "${HOST_IP4}:81:81/tcp"
     env_file:
       - ./pihole/.env
     volumes:
@@ -36,10 +36,10 @@ services:
     container_name: nginx-proxy
     image: jc21/nginx-proxy-manager:2.17.1
     ports:
-      - "192.168.0.10:80:80/tcp"
-      - "192.168.0.10:443:443/tcp"
+      - "${HOST_IP4}:80:80/tcp"
+      - "${HOST_IP4}:443:443/tcp"
       # Proxy Manager Admin Web UI port
-      - "192.168.0.10:83:81/tcp"
+      - "${HOST_IP4}:83:81/tcp"
     environment:
       DISABLE_IPV6: false
     networks:
