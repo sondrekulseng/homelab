@@ -12,9 +12,9 @@ services:
     image: pihole/pihole:2026.11.0
     ports:
       # DNS port
-      - "53:53/udp"
+      - "192.168.0.10:53:53/udp"
       # HTTP Port
-      - "81:81/tcp"
+      - "192.168.0.10:81:81/tcp"
     env_file:
       - ./pihole/.env
     volumes:
@@ -36,10 +36,10 @@ services:
     container_name: nginx-proxy
     image: jc21/nginx-proxy-manager:2.17.1
     ports:
-      - "80:80/tcp"
-      - "443:443/tcp"
+      - "192.168.0.10:80:80/tcp"
+      - "192.168.0.10:443:443/tcp"
       # Proxy Manager Admin Web UI port
-      - "83:81/tcp"
+      - "192.168.0.10:83:81/tcp"
     environment:
       DISABLE_IPV6: false
     networks:
@@ -58,8 +58,6 @@ services:
       - ./uptime-kuma-data:/app/data
     # Only needed if you want direct access without going through NPM.
     # Remove this once the NPM proxy host works.
-    ports:
-      - "3001:3001"
     healthcheck:
       test: ["CMD", "node", "extra/healthcheck.js"]
       interval: 60s
@@ -100,11 +98,6 @@ services:
     volumes:
       - ./homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
-    ports:
-      - "8123:8123/tcp"
-      - "6667:6667/udp"
-      - "6666:6666/udp"
-      - "7000:7000/udp"
     profiles: [infra]
 
   # Notes app
