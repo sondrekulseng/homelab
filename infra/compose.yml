@@ -13,19 +13,20 @@ services:
     ports:
       # DNS port
       - "${HOST_IP4}:53:53/udp"
+      - "${HOST_IP4}:53:53/tcp"
       # HTTP Port
       - "${HOST_IP4}:81:81/tcp"
     env_file:
       - ./pihole/.env
     volumes:
-      - './pihole:/etc/pihole'
+      - ./pihole:/etc/pihole
     cap_add:
       # See https://docs.pi-hole.net/docker/configuration/#note-on-capabilities
       # Required if you are using Pi-hole as your NTP client to be able to set the host's system time
       - SYS_TIME
       # Optional, if Pi-hole should get some more processing time
       - SYS_NICE
-    restart: unless-stopped
+    restart: always
     networks:
       default:
         ipv4_address: 172.30.50.10
@@ -52,7 +53,7 @@ services:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
     profiles: [infra]
-    restart: unless-stopped
+    restart: always
 
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.13
@@ -93,7 +94,7 @@ services:
   homeassistant:
     container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:2026.12.0
-    restart: unless-stopped
+    restart: always
     environment:
       - TZ=Europe/Oslo
     devices:
