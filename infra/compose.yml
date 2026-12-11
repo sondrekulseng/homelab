@@ -93,7 +93,7 @@ services:
   # Home assistant
   homeassistant:
     container_name: homeassistant
-    image: ghcr.io/home-assistant/home-assistant:2026.12.1
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
     restart: always
     environment:
       - TZ=Europe/Oslo
