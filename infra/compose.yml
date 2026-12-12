@@ -4,6 +4,12 @@ networks:
       config:
         - subnet: 172.30.50.0/24
           ip_range: 172.30.50.128/25
+  vpn_net:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.30.51.0/24
+        - subnet: fd42:9a17:3b04::/64
 
 services:
   # DNS  
@@ -49,6 +55,7 @@ services:
         aliases:
           - ${CLOUD_DOMAIN}
           - ${EURO_OFFICE_DOMAIN}
+      vpn_net: {}
     volumes:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
