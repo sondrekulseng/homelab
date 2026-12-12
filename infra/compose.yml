@@ -87,7 +87,7 @@ services:
     volumes:
       - /var/cache/ntfy:/var/cache/ntfy
       - /etc/ntfy:/etc/ntfy
-    restart: unless-stopped
+    restart: always
     profiles: [infra, media]
 
   # Home assistant
