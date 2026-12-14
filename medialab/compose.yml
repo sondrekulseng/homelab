@@ -117,6 +117,9 @@ services:
       - ./sonarr:/config
       - ./data:/data
       - /mnt/external/Jellyfin/Series:/series
+    networks:
+      - default
+      - vpn_net
     depends_on:
       qbittorrent:
         condition: service_started
@@ -137,6 +140,9 @@ services:
       - ./radarr:/config
       - ./data:/data
       - /mnt/external/Jellyfin/Movies:/movies
+    networks:
+      - default
+      - vpn_net
     depends_on:
       qbittorrent:
         condition: service_started
