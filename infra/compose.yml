@@ -14,41 +14,33 @@ networks:
 services:
   # DNS  
   pihole:
-    container_name: pihole
     image: pihole/pihole:2026.11.0
+    container_name: pihole
     ports:
       # DNS port
       - "${HOST_IP4}:53:53/udp"
       - "${HOST_IP4}:53:53/tcp"
       # HTTP Port
       - "${HOST_IP4}:81:81/tcp"
-    env_file:
-      - ./pihole/.env
-    volumes:
-      - ./pihole:/etc/pihole
-    cap_add:
-      # See https://docs.pi-hole.net/docker/configuration/#note-on-capabilities
-      # Required if you are using Pi-hole as your NTP client to be able to set the host's system time
-      - SYS_TIME
-      # Optional, if Pi-hole should get some more processing time
-      - SYS_NICE
-    restart: always
     networks:
       default:
         ipv4_address: 172.30.50.10
+    volumes:
+      - ./pihole:/etc/pihole
+    env_file:
+      - ./pihole/.env
+    restart: always
     profiles: [infra]
 
   # Proxy
   nginx-proxy:
-    container_name: nginx-proxy
     image: jc21/nginx-proxy-manager:2.17.1
+    container_name: nginx-proxy
     ports:
       - "${HOST_IP4}:80:80/tcp"
       - "${HOST_IP4}:443:443/tcp"
       # Proxy Manager Admin Web UI port
-      - "${HOST_IP4}:83:81/tcp"
-    environment:
-      DISABLE_IPV6: false
+      - "${HOST_IP4}:82:81/tcp"
     networks:
       default:
         ipv4_address: 172.30.50.2
@@ -59,31 +51,16 @@ services:
     volumes:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
-    profiles: [infra]
     restart: always
-
-  uptime-kuma:
-    image: louislam/uptime-kuma:2.5.13
-    container_name: uptime-kuma
-    volumes:
-      - ./uptime-kuma-data:/app/data
-    # Only needed if you want direct access without going through NPM.
-    # Remove this once the NPM proxy host works.
-    healthcheck:
-      test: ["CMD", "node", "extra/healthcheck.js"]
-      interval: 60s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    restart: unless-stopped
     profiles: [infra]
 
   # Notification service
   ntfy:
     image: binwiederhier/ntfy:v2.38.4
     container_name: ntfy
-    command:
-      - serve
+    volumes:
+      - /var/cache/ntfy:/var/cache/ntfy
+      - /etc/ntfy:/etc/ntfy
     environment:
       - TZ=${TZ}
       - NTFY_BASE_URL=${NTFY_BASE_URL}
@@ -91,24 +68,32 @@ services:
       - NTFY_UPSTREAM_BASE_URL=https://ntfy.sh
       - NTFY_AUTH_DEFAULT_ACCESS=deny-all
     user: ${PUID}:${PGID}
-    volumes:
-      - /var/cache/ntfy:/var/cache/ntfy
-      - /etc/ntfy:/etc/ntfy
+    command:
+      - serve
     restart: always
     profiles: [infra, media]
 
   # Home assistant
   homeassistant:
-    container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:2026.12.2
-    restart: always
+    container_name: homeassistant
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
     environment:
       - TZ=Europe/Oslo
     devices:
       - /dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_70fc4063e6f3ef119fdebf1b6d9880ab-if00-port0:/dev/ttyUSB0
+    restart: always
+    profiles: [infra]
+
+  # Uptime monitoring
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
     volumes:
-      - ./homeassistant:/config
-      - /etc/localtime:/etc/localtime:ro
+      - ./uptime-kuma-data:/app/data
+    restart: unless-stopped
     profiles: [infra]
 
   # Notes app
@@ -122,11 +107,15 @@ services:
 
   # OpenCloud
   opencloud:
-    container_name: opencloud
     image: opencloudeu/opencloud-rolling:9.3.0
-    entrypoint: ["/bin/sh"]
-    command: ["-c", "opencloud init || true; opencloud server"]
-    user: "1000:1000"
+    container_name: opencloud
+    networks:
+      default:
+        ipv4_address: 172.30.50.3
+    volumes:
+      - ./opencloud/config:/etc/opencloud
+      - ./opencloud/data:/var/lib/opencloud
+      - /mnt/external/opencloud:/var/lib/opencloud/storage/users
     environment:
       OC_URL: ${CLOUD_DOMAIN_HTTPS}
       OCIS_URL: ${CLOUD_DOMAIN_HTTPS}
@@ -146,30 +135,26 @@ services:
       COLLABORATION_CS3API_DATAGATEWAY_INSECURE: false
       COLLABORATION_APP_PROOF_DISABLE: true
       EURO_OFFICE_JWT_SECRET: ${JWT_SECRET}
-    volumes:
-      - ./opencloud/config:/etc/opencloud
-      - ./opencloud/data:/var/lib/opencloud
-      - /mnt/external/opencloud:/var/lib/opencloud/storage/users
     security_opt:
       - no-new-privileges:true
-    networks:
-      default:
-        ipv4_address: 172.30.50.3
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "opencloud init || true; opencloud server"]
+    user: "1000:1000"
     restart: unless-stopped
     profiles: [cloud, cloud-slim]
 
   # Document viewer for OpenCloud
   euro-office:
-    container_name: euro-office
     image: ghcr.io/euro-office/documentserver:v9.3.8
+    container_name: euro-office
+    networks:
+      default:
+        ipv4_address: 172.30.50.4
     environment:
       WOPI_ENABLED: true
       USE_UNAUTHORIZED_STORAGE: false
       JWT_SECRET: ${JWT_SECRET}
       VIRTUAL_HOST: ${EURO_OFFICE_DOMAIN}
       VIRTUAL_PORT: 80
-    networks:
-      default:
-        ipv4_address: 172.30.50.4
     restart: unless-stopped
     profiles: [cloud]
