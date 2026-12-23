@@ -75,7 +75,7 @@ services:
 
   # Home assistant
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
     container_name: homeassistant
     volumes:
       - ./homeassistant:/config
