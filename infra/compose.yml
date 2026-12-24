@@ -32,7 +32,7 @@ services:
     restart: always
     profiles: [infra]
 
-  # Proxy
+  # Nginx HTTP proxy
   nginx-proxy:
     image: jc21/nginx-proxy-manager:2.17.1
     container_name: nginx-proxy
@@ -52,6 +52,25 @@ services:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
     restart: always
+    profiles: [infra]
+
+  # Socket proxy
+  socket-proxy:
+    image: ghcr.io/wollomatic/socket-proxy:1.14.0
+    container_name: socket-proxy
+    user: "65534:${DOCKER_GID}"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - -proxysocketendpoint=/proxy/docker.sock
+      - -proxysocketendpointfilemode=0660
+      - '-allowGET=(/v1\.[0-9]{1,2})?/(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/[a-zA-Z0-9_./:@-]+/json)'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./socket-proxy:/proxy
+    restart: unless-stopped
     profiles: [infra]
 
   # Notification service
@@ -98,20 +117,22 @@ services:
     volumes:
       - ./beszel-hub:/beszel_data
     restart: unless-stopped
-    profiles: [infra]
+    profiles: [infra, metrics]
 
   # System metrics agent
   beszel-agent:
     image: henrygd/beszel-agent:0.21.2
     container_name: beszel-agent
+    user: "65534:${DOCKER_GID}"
+    security_opt: ["no-new-privileges:true"]
     network_mode: host
     env_file:
       - ./beszel-agent/.env
     volumes:
-      #- /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./socket-proxy/docker.sock:/proxy/docker.sock:ro
       - ./beszel-agent:/var/lib/beszel-agent
     restart: unless-stopped
-    profiles: [infra]
+    profiles: [infra, metrics]
 
   # Uptime monitoring
   uptime-kuma:
