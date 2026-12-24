@@ -108,7 +108,7 @@ services:
     env_file:
       - ./beszel-agent/.env
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      #- /var/run/docker.sock:/var/run/docker.sock:ro
       - ./beszel-agent:/var/lib/beszel-agent
     restart: unless-stopped
     profiles: [infra]
