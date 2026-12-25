@@ -66,7 +66,7 @@ services:
     command:
       - -proxysocketendpoint=/proxy/docker.sock
       - -proxysocketendpointfilemode=0660
-      - '-allowGET=(/v1\.[0-9]{1,2})?/(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/[a-zA-Z0-9_./:@-]+/json)'
+      - '-allowGET=(/v1\.[0-9]{1,2})?/(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats|logs)|images/[a-zA-Z0-9_./:@-]+/json)'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./socket-proxy:/proxy
@@ -121,16 +121,21 @@ services:
 
   # System metrics agent
   beszel-agent:
-    image: henrygd/beszel-agent:0.21.2
+    image: henrygd/beszel-agent:0.21.2-alpine
     container_name: beszel-agent
-    user: "65534:${DOCKER_GID}"
     security_opt: ["no-new-privileges:true"]
     network_mode: host
+    group_add: ["${DOCKER_GID}"]
+    cap_drop: [ALL]
+    cap_add:
+      - SYS_RAWIO
     env_file:
       - ./beszel-agent/.env
     volumes:
       - ./socket-proxy/docker.sock:/proxy/docker.sock:ro
       - ./beszel-agent:/var/lib/beszel-agent
+    devices:
+      - /dev/sda:/dev/sda
     restart: unless-stopped
     profiles: [infra, metrics]
 
@@ -167,21 +172,21 @@ services:
       OC_URL: ${CLOUD_DOMAIN_HTTPS}
       OCIS_URL: ${CLOUD_DOMAIN_HTTPS}
       OC_INSECURE: false
-      PROXY_TLS: true
+      PROXY_TLS: false
       IDM_ADMIN_PASSWORD: ${IDM_ADMIN_PASSWORD}
-      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
       # Euro-Office
-      EURO_OFFICE_DOMAIN: ${EURO_OFFICE_DOMAIN_HTTPS}
-      OC_ADD_RUN_SERVICES: collaboration
-      COLLABORATION_WOPI_SRC: ${CLOUD_DOMAIN_HTTPS}
-      COLLABORATION_APP_NAME: Euro-Office
-      COLLABORATION_APP_PRODUCT: OnlyOffice
-      COLLABORATION_APP_ADDR: ${EURO_OFFICE_DOMAIN_HTTPS}
-      COLLABORATION_APP_ICON: ${EURO_OFFICE_DOMAIN_HTTPS}/web-apps/apps/documenteditor/main/resources/img/favicon.ico
-      COLLABORATION_APP_INSECURE: false
-      COLLABORATION_CS3API_DATAGATEWAY_INSECURE: false
-      COLLABORATION_APP_PROOF_DISABLE: true
-      EURO_OFFICE_JWT_SECRET: ${JWT_SECRET}
+      #PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
+      #EURO_OFFICE_DOMAIN: ${EURO_OFFICE_DOMAIN_HTTPS}
+      #OC_ADD_RUN_SERVICES: collaboration
+      #COLLABORATION_WOPI_SRC: ${CLOUD_DOMAIN_HTTPS}
+      #COLLABORATION_APP_NAME: Euro-Office
+      #COLLABORATION_APP_PRODUCT: OnlyOffice
+      #COLLABORATION_APP_ADDR: ${EURO_OFFICE_DOMAIN_HTTPS}
+      #COLLABORATION_APP_ICON: ${EURO_OFFICE_DOMAIN_HTTPS}/web-apps/apps/documenteditor/main/resources/img/favicon.ico
+      #COLLABORATION_APP_INSECURE: false
+      #COLLABORATION_CS3API_DATAGATEWAY_INSECURE: false
+      #COLLABORATION_APP_PROOF_DISABLE: true
+      #EURO_OFFICE_JWT_SECRET: ${JWT_SECRET}
     security_opt:
       - no-new-privileges:true
     entrypoint: ["/bin/sh"]
