@@ -6,10 +6,13 @@ services:
   jellyfin:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls65
     container_name: jellyfin
+    networks:
+      - media_net
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
+      - JELLYFIN_PublishedServerUrl=${JELLYFIN_SERVER_DOMAIN}
     volumes:
       - ./config:/config
       - /mnt/external/Jellyfin:/media
@@ -30,6 +33,7 @@ services:
       - ./gluetun:/gluetun
     networks:
       - vpn_net
+      - ntfy_media_net
     environment:
       - FIREWALL_VPN_INPUT_PORTS=${FIREWALL_VPN_INPUT_PORTS}
     env_file:
@@ -46,6 +50,8 @@ services:
   seerr:
     image: ghcr.io/seerr-team/seerr:v3.5.2
     container_name: seerr
+    networks:
+      - media_net
     environment:
       - TZ=${TZ}
     volumes:
@@ -118,8 +124,9 @@ services:
       - ./data:/data
       - /mnt/external/Jellyfin/Series:/series
     networks:
-      - default
+      - media_net
       - vpn_net
+      - ntfy_media_net
     depends_on:
       qbittorrent:
         condition: service_started
@@ -141,8 +148,9 @@ services:
       - ./data:/data
       - /mnt/external/Jellyfin/Movies:/movies
     networks:
-      - default
+      - media_net
       - vpn_net
+      - ntfy_media_net
     depends_on:
       qbittorrent:
         condition: service_started
