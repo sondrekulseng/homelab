@@ -9,10 +9,12 @@ networks:
     ipam:
       config:
         - subnet: 172.30.51.0/24
+          ip_range: 172.30.51.128/25
   iot_net:
     ipam:
       config:
         - subnet: 172.30.52.0/24
+          ip_range: 172.30.52.128/25
   cloud_net:
     ipam:
       config:
@@ -46,7 +48,8 @@ services:
       # HTTP Port
       - "${HOST_IP4}:81:81/tcp"
     networks:
-      - dns_net
+      dns_net:
+        ipv4_address: 172.30.51.2
     volumes:
       - ./pihole:/etc/pihole
     env_file:
@@ -178,7 +181,10 @@ services:
     image: louislam/uptime-kuma:2.5.13
     container_name: uptime-kuma
     networks:
-      - monitoring_net
+      - dns_net
+      - iot_net
+      - media_net
+      - vpn_net
       - ntfy_infra_net
     volumes:
       - ./uptime-kuma-data:/app/data
