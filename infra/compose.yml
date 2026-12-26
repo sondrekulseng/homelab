@@ -16,10 +16,12 @@ networks:
         - subnet: 172.30.52.0/24
           ip_range: 172.30.52.128/25
   cloud_net:
+    internal: true
     ipam:
       config:
         - subnet: 172.30.53.0/24
   monitoring_net:
+    internal: true
     ipam:
       config:
         - subnet: 172.30.54.0/24
@@ -28,13 +30,20 @@ networks:
       config:
         - subnet: 172.30.55.0/24
   ntfy_infra_net:
+    internal: true
     ipam:
       config:
         - subnet: 172.30.56.0/24
   ntfy_media_net:
+    internal: true
     ipam:
       config:
         - subnet: 172.30.57.0/24
+  nginx_proxy_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.58.0/24
 
 services:
   # DNS  
@@ -78,6 +87,7 @@ services:
       monitoring_net: {}
       ntfy_infra_net: {}
       media_net: {}
+      nginx_proxy_net: {}
     volumes:
       - ./npm/data:/data
       - ./npm/letsencrypt:/etc/letsencrypt
@@ -110,6 +120,7 @@ services:
     networks:
       - ntfy_infra_net
       - ntfy_media_net
+      - nginx_proxy_net
     volumes:
       - /var/cache/ntfy:/var/cache/ntfy
       - /etc/ntfy:/etc/ntfy
@@ -117,7 +128,7 @@ services:
       - TZ=${TZ}
       - NTFY_BASE_URL=${NTFY_BASE_URL}
       - NTFY_BEHIND_PROXY=true
-      - NTFY_UPSTREAM_BASE_URL=https://ntfy.sh
+      - NTFY_UPSTREAM_BASE_URL=http://nginx-proxy:8081
       - NTFY_AUTH_DEFAULT_ACCESS=deny-all
     user: ${PUID}:${PGID}
     command:
