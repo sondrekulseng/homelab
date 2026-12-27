@@ -14,8 +14,8 @@ services:
       - TZ=${TZ}
       - JELLYFIN_PublishedServerUrl=${JELLYFIN_SERVER_DOMAIN}
     volumes:
-      - ./config:/config
-      - /mnt/external/Jellyfin:/media
+      - ./jellyfin:/config
+      - /mnt/external/Jellyfin:/media:ro
     devices:
       - /dev/dri:/dev/dri # Use for Intel QuickSync
     restart: unless-stopped
@@ -50,6 +50,7 @@ services:
   seerr:
     image: ghcr.io/seerr-team/seerr:v3.5.2
     container_name: seerr
+    user: ${PUID}:${PGID}
     networks:
       - media_net
     environment:
@@ -80,9 +81,8 @@ services:
       - WEBUI_PORT=8080 # must match "qbittorrent web interface" port number in gluetun's service above
       - TORRENTING_PORT=${FIREWALL_VPN_INPUT_PORTS} # airvpn forwarded port, pulled from .env
     volumes:
-      - ./qbittorrent:/config
-      - ./data:/data
-      - /mnt/external/Jellyfin:/media
+      - ./torrent/qBittorrent:/config
+      - ./torrent/history:/data
     depends_on:
       gluetun:
         condition: service_healthy
@@ -121,7 +121,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./sonarr:/config
-      - ./data:/data
+      - ./torrent/history:/data
       - /mnt/external/Jellyfin/Series:/series
     networks:
       - media_net
@@ -145,7 +145,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./radarr:/config
-      - ./data:/data
+      - ./torrent/history:/data
       - /mnt/external/Jellyfin/Movies:/movies
     networks:
       - media_net

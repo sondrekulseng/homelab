@@ -89,8 +89,8 @@ services:
       media_net: {}
       nginx_proxy_net: {}
     volumes:
-      - ./npm/data:/data
-      - ./npm/letsencrypt:/etc/letsencrypt
+      - ./nginx-proxy/data:/data
+      - ./nginx-proxy/letsencrypt:/etc/letsencrypt
     restart: always
     profiles: [infra]
 
@@ -117,24 +117,28 @@ services:
   ntfy:
     image: binwiederhier/ntfy:v2.39.0
     container_name: ntfy
+    user: 996:984 # Infra user and group
     networks:
       - ntfy_infra_net
       - ntfy_media_net
       - nginx_proxy_net
     volumes:
-      - /var/cache/ntfy:/var/cache/ntfy
-      - /etc/ntfy:/etc/ntfy
+      - ./ntfy/cache:/var/cache/ntfy
+      - ./ntfy/etc:/etc/ntfy
     environment:
       - TZ=${TZ}
       - NTFY_BASE_URL=${NTFY_BASE_URL}
       - NTFY_BEHIND_PROXY=true
       - NTFY_UPSTREAM_BASE_URL=http://nginx-proxy:8081
       - NTFY_AUTH_DEFAULT_ACCESS=deny-all
-    user: ${PUID}:${PGID}
     command:
       - serve
+    depends_on:
+      nginx-proxy:
+        condition: service_started # For forwarding requests to ntfy.sh
+        restart: true
     restart: always
-    profiles: [infra, media]
+    profiles: [infra]
 
   # Home assistant
   homeassistant:
@@ -162,7 +166,7 @@ services:
     environment:
       - APP_URL=http://localhost:8090
     volumes:
-      - ./beszel-hub:/beszel_data
+      - ./beszel/hub:/beszel_data
     restart: unless-stopped
     profiles: [infra, metrics]
 
@@ -178,12 +182,16 @@ services:
     cap_add:
       - SYS_RAWIO
     env_file:
-      - ./beszel-agent/.env
+      - ./beszel/agent/.env
     volumes:
       - ./socket-proxy/docker.sock:/proxy/docker.sock:ro
       - ./beszel-agent:/var/lib/beszel-agent
     devices:
       - /dev/sda:/dev/sda
+    depends_on:
+      socket-proxy:
+        condition: service_started
+        restart: true
     restart: unless-stopped
     profiles: [infra, metrics]
 
@@ -198,7 +206,7 @@ services:
       - vpn_net
       - ntfy_infra_net
     volumes:
-      - ./uptime-kuma-data:/app/data
+      - ./uptime-kuma:/app/data
     restart: unless-stopped
     profiles: [infra]
 
@@ -206,6 +214,7 @@ services:
   opencloud:
     image: opencloudeu/opencloud-rolling:9.3.0
     container_name: opencloud
+    user: 997:985 # OpenCloud user and group
     networks:
       - cloud_net
     volumes:
@@ -235,7 +244,6 @@ services:
       - no-new-privileges:true
     entrypoint: ["/bin/sh"]
     command: ["-c", "opencloud init || true; opencloud server"]
-    user: "1000:1000"
     restart: unless-stopped
     profiles: [cloud, cloud-slim]
 
