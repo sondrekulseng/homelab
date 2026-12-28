@@ -142,7 +142,7 @@ services:
 
   # Home assistant
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    image: ghcr.io/home-assistant/home-assistant:2026.12.4
     container_name: homeassistant
     networks:
       - iot_net
