@@ -4,7 +4,7 @@ include:
 services:
   # Media server
   jellyfin:
-    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls65
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls66
     container_name: jellyfin
     networks:
       - media_net
