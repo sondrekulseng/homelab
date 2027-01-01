@@ -172,7 +172,7 @@ services:
 
   # System metrics agent
   beszel-agent:
-    image: henrygd/beszel-agent:0.21.2-alpine
+    image: henrygd/beszel-agent:0.22.0-alpine
     container_name: beszel-agent
     networks:
       - monitoring_net
