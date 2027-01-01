@@ -115,7 +115,7 @@ services:
 
   # Notification service
   ntfy:
-    image: binwiederhier/ntfy:v2.39.0
+    image: binwiederhier/ntfy:v2.41.0
     container_name: ntfy
     user: 996:984 # Infra user and group
     networks:
